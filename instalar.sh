@@ -74,7 +74,7 @@ echo
 echo "Qual agente voce vai montar?"
 echo "  1) Geral        - assistente pessoal, sem skills de oficio (voce ensina depois)"
 echo "  2) Programador  - sites, sistemas, frontend, backend, API, MCP e skills"
-echo "  3) Conteudo     - conteudo, video, motion, arte e trafego pago"
+echo "  3) Conteudo     - conteudo, editor de video, designer de motion, arte e trafego pago"
 read -r -p "Digite 1, 2 ou 3 [1]: " ESCOLHA_PERFIL
 case "${ESCOLHA_PERFIL:-1}" in
   1) PERFIL="geral" ;;

@@ -8,7 +8,7 @@ perguntam qual perfil montar e copiam tudo para `<pasta do agente>/.claude/skill
 | Pasta | Agente |
 |---|---|
 | `programador/` | programação e todas as ramificações: frontend, backend, API, banco, deploy, MCP, skills |
-| `conteudo/` | conteúdo e marketing: pauta, roteiro, peça, vídeo, motion, arte, tráfego pago |
+| `conteudo/` | conteúdo e marketing: pauta, roteiro, peça, edição de vídeo, design de motion, arte, tráfego pago |
 | `anthropic/` | cópia fiel das skills da Anthropic usadas pelos perfis (origem e licença em `ORIGEM.md`) |
 
 O manual está na Parte 4.6 do README da raiz. Para criar um perfil novo, copie a

@@ -1,4 +1,4 @@
-# Motion: do roteiro ao movimento
+# Motion, passos 2 e 4: referência e técnica
 
 Motion não conserta peça sem gancho. Gancho e roteiro primeiro (skill `conteudo`).
 
@@ -19,4 +19,4 @@ Motion não conserta peça sem gancho. Gancho e roteiro primeiro (skill `conteud
 Renderize 3 segundos da parte mais difícil, abra o primeiro quadro (é a capa) e três quadros do meio. Cena 3D renderiza em CPU no servidor: se 3 segundos demoram minutos, simplifique antes.
 
 ## Depois
-Confira pelo `scripts/conferir_video.sh` e abra o mosaico. O que ele corrigir sobre movimento, ritmo ou estilo entra em `correcoes.md` com a fala literal.
+Confira pelo `conferir_video.sh` da skill `video` e abra o mosaico. O que ele corrigir sobre movimento, ritmo ou estilo entra em `correcoes.md` com a fala literal.

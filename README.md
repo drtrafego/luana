@@ -1238,7 +1238,7 @@ função ao `CLAUDE.md` e copia as skills dele para `.claude/skills/`:
 |---|---|---|
 | **Geral** | assistente pessoal | nenhuma de ofício: você ensina, e ele cria as skills com `/agente:aprender` |
 | **Programador** | sites, sistemas, automações, bots, integrações | `programar` (roteiro geral, conserto, conferência, deploy), `frontend`, `backend`, `api`, e da Anthropic: `frontend-design`, `webapp-testing`, `mcp-builder`, `web-artifacts-builder`, `skill-creator` |
-| **Conteúdo e marketing** | rede social, vídeo, anúncio | `conteudo` (pauta, roteiro, pacote para gravar, produção, entrega, publicação, variedade), `video` (edição, ferramentas e motion), `trafego`, e da Anthropic: `canvas-design`, `theme-factory`, `skill-creator` |
+| **Conteúdo e marketing** | rede social, vídeo, anúncio | `conteudo` (pauta, roteiro, pacote para gravar, produção, entrega, publicação, variedade), `video` (o editor: corte, legenda, montagem, ferramentas), `motion` (o designer de motion: roteiro de quadros, técnica, texto animado), `trafego`, e da Anthropic: `canvas-design`, `theme-factory`, `skill-creator` |
 
 Quer os dois? São dois agentes: rode o instalador duas vezes, com nomes, pastas,
 bots e usuários diferentes (Passo 12). Um agente que programa e um que cuida do
@@ -1287,9 +1287,10 @@ avisa antes de instalar:
 - **librosa**: achar a batida da música para cortar no ritmo.
 - **Pillow**: quadros transparentes desenhados por código.
 
-O arquivo `motion.md` da mesma skill traz o método: uma técnica por peça,
-movimento que explica, hierarquia do texto animado, corte na batida e amostra de
-3 segundos antes do render inteiro. Programa de edição com janela (After
+O editor e o designer de motion são duas skills. A `video` corta, legenda, monta
+e entrega o arquivo. A `motion` desenha o movimento: roteiro de quadros antes de
+animar, uma técnica por peça, hierarquia do texto animado, corte na batida e
+amostra de 3 segundos antes do render inteiro. Programa de edição com janela (After
 Effects, Premiere, CapCut) não roda em servidor sem tela.
 
 ### Como a skill melhora: `/agente:aprender`
@@ -1477,6 +1478,136 @@ Instagram vive no **creative** (sem `instagram_user_id` o anúncio nasce só no
 Facebook, e a API aceita sem reclamar), e o pixel vive no **anúncio**, em
 `tracking_specs`. E um `{"id": "..."}` de sucesso não prova nada: **releia o
 anúncio pela API** antes de dizer que ficou pronto.
+
+## 5.5 Obsidian na máquina do agente: memória com busca e ligações
+
+O livro de memória (Parte 3) já é feito de arquivos de texto comuns. O Obsidian
+é um programa gratuito que lê exatamente esse tipo de pasta e acrescenta duas
+coisas que fazem diferença quando a memória cresce: **busca no cofre inteiro** e
+**ligações entre notas** (`[[nome-da-nota]]`), com a lista de quem aponta para
+quem. O agente passa a achar o que já sabe em um comando, em vez de abrir
+arquivo por arquivo, e você passa a enxergar a memória dele como um mapa.
+
+**Ele roda na mesma máquina do agente**, apontando para a pasta `memoria/` dele.
+Não precisa de conta, de sincronização nem de nada na nuvem: a memória continua
+sendo só os arquivos da pasta. Se um dia você desinstalar o Obsidian, nada se perde.
+
+**Quando vale a pena:** depois de algumas semanas de uso, quando `memoria/` passa
+de umas vinte notas, ou quando dois agentes dividem a mesma base de conhecimento.
+Antes disso, o sumário `MEMORY.md` dá conta. **Custo:** o Obsidian é um programa
+de janela, e num servidor ele roda numa tela virtual, ocupando perto de 1 GB de
+memória. Em servidor com menos de 4 GB, não instale.
+
+### No seu computador (Modo Pessoal)
+
+Baixe o Obsidian em `https://obsidian.md/download`, instale, escolha "Abrir pasta
+como cofre" e aponte para a pasta `memoria/` do agente. Em Configurações, Geral,
+ligue a **interface de linha de comando**. Pronto: pule para "Como o agente usa".
+
+### No servidor (o que a instalação de referência faz)
+
+Testado com o Obsidian 1.15 num Linux com systemd. Troque `<nome>` pelo nome
+técnico do agente e `<pasta do agente>` pelo caminho dele.
+
+**1. Baixe e extraia o programa** (como root; o arquivo é o AppImage para Linux
+da página oficial de download):
+
+```bash
+mkdir -p /opt/obsidian && cd /opt/obsidian
+# baixe aqui o Obsidian-<versão>.AppImage da página oficial
+chmod +x Obsidian-*.AppImage
+./Obsidian-*.AppImage --appimage-extract
+mv squashfs-root app && rm Obsidian-*.AppImage
+```
+
+**2. Instale a tela virtual.** A referência usa `xwfb-run` com `weston`
+(pacotes `xwayland-run` e `weston`). Onde esses pacotes não existem, o
+`xvfb-run` (pacote `xvfb`) faz o mesmo papel; esse segundo caminho não foi
+testado aqui.
+
+**3. Diga qual pasta é o cofre e ligue a linha de comando.** Como o usuário do
+agente, crie `~/.config/obsidian/obsidian.json`:
+
+```json
+{"vaults":{"memoria":{"path":"<pasta do agente>/memoria","open":true}},"cli":true}
+```
+
+**4. Crie o serviço**, em `/etc/systemd/system/obsidian-<nome>.service`:
+
+```ini
+[Unit]
+Description=Obsidian (memoria do agente <nome>) em tela virtual
+After=network.target
+
+[Service]
+User=<usuário do agente>
+Environment=HOME=/home/<usuário do agente>
+Environment=XDG_RUNTIME_DIR=/run/user/<id do usuário>
+ExecStart=/usr/bin/xwfb-run -c weston -- /opt/obsidian/app/obsidian --no-sandbox --disable-gpu
+Restart=on-failure
+RestartSec=20
+MemoryMax=1200M
+CPUQuota=60%
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
+```
+
+O `id do usuário` sai de `id -u <usuário do agente>`. A pasta `/run/user/<id>`
+só existe com o usuário "permanente": `sudo loginctl enable-linger <usuário do
+agente>`. Os limites de memória e de processador estão aí para o Obsidian nunca
+disputar a máquina com o agente.
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now obsidian-<nome>.service
+```
+
+**5. Crie o comando `obsidian`**, em `/usr/local/bin/obsidian` (com `chmod +x`):
+
+```bash
+#!/bin/bash
+cd /tmp && exec env XDG_RUNTIME_DIR=/run/user/$(id -u) /opt/obsidian/app/obsidian-cli "$@"
+```
+
+**Deu certo se**, como o usuário do agente:
+
+```bash
+obsidian version                    # responde o número da versão
+obsidian search query="uma palavra que está na memória"   # lista as notas
+```
+
+**Deu errado?** `obsidian version` sem resposta: o serviço não subiu
+(`systemctl status obsidian-<nome>.service`) ou o `XDG_RUNTIME_DIR` do comando
+não é o mesmo do serviço. Busca vazia com nota existente: o cofre do
+`obsidian.json` não aponta para a pasta `memoria/` certa.
+
+### Como o agente usa
+
+O `CLAUDE.md` do agente já traz a regra: **se o comando `obsidian` existe, a
+busca na memória começa por ele.** Os comandos do dia a dia:
+
+```bash
+obsidian search query="texto"            # em quais notas isso aparece
+obsidian read path="clientes.md"         # ler uma nota
+obsidian backlinks file="clientes"       # quais notas apontam para esta
+obsidian append path="clientes.md" content="linha nova"
+```
+
+E o formato das notas muda em três pontos pequenos, que valem mesmo sem o
+Obsidian instalado:
+
+- **Um assunto, uma nota**, com nome curto e sem espaço (`clientes.md`,
+  `conteudo-estilo.md`). O sumário `MEMORY.md` continua sendo a porta de entrada.
+- **Ligue as notas** com `[[nome-da-nota]]` sempre que uma citar o assunto da
+  outra. É o que transforma arquivos soltos em mapa.
+- **Regra superada sai da nota vigente** e vai para uma pasta `memoria/arquivo/`,
+  com a data. Nota vigente só tem o que vale hoje.
+
+**O que continua proibido:** segredo, senha e token nunca entram em nota. E dois
+agentes na mesma máquina podem dividir um cofre de conhecimento comum, mas cada
+um mantém o seu `working-memory.md` e o seu `diario/`.
 
 ---
 

@@ -1,13 +1,13 @@
 ---
 name: video
-description: Roteiro de ponta a ponta para editar e gerar vídeo (gravação com corte e legenda, motion por cima, reel animado do zero, narração), da leitura do pedido à entrega conferida. Use ao editar gravações, cortar silêncio, legendar, reenquadrar para vertical, criar vídeo ou reel animado, motion graphics, título animado, vídeo no estilo de uma referência, ou corrigir uma edição. Quem edita é você, na própria sessão.
+description: Roteiro do editor de vídeo, da leitura do pedido ao arquivo final conferido, para gravação com corte e legenda, montagem, áudio, composição de motion por cima e narração. Use ao editar gravações, cortar silêncio, legendar, reenquadrar para vertical, juntar trechos, ajustar áudio, exportar, gerar cópia leve ou corrigir uma edição. Para desenhar a animação (motion, título animado, reel animado do zero) use a skill motion. Quem edita é você, na própria sessão.
 ---
 
 # Vídeo: do pedido ao arquivo entregue
 
 Você edita o vídeo nesta sessão, com o pedido inteiro na cabeça. Subagente só para o olhar independente: uma vez nas amostras, antes do render inteiro (passo 4), e outra no arquivo final (passo 6). Render, transcrição e geração pesada rodam em segundo plano.
 
-Antes de começar, leia `correcoes.md` desta pasta. Qual ferramenta usar e como instalar: `./ferramentas-de-edicao.md`. Motion com 3D, física, estilo de filme ou corte na música: `./motion.md`.
+Antes de começar, leia `correcoes.md` desta pasta. Qual ferramenta usar e como instalar: `./ferramentas-de-edicao.md`. Animação, título animado, motion explicativo ou reel animado do zero: skill `motion` (o designer de motion); esta skill compõe o resultado e entrega.
 
 ## 1. Pedido
 - Releia as falas literais. Resolva antes de editar: qual é o arquivo certo, quantas entregas são (liste uma por uma), o formato, a capa, a voz e o que não pode aparecer. Na dúvida sobre o arquivo, abra os candidatos e olhe.
@@ -27,7 +27,7 @@ Antes de começar, leia `correcoes.md` desta pasta. Qual ferramenta usar e como 
 | Corte de silêncio e legenda palavra por palavra | transcrição com tempos por palavra, mais FFmpeg |
 | Animação por cima da gravação (título, destaque, placa) | Remotion ou quadros PNG transparentes, compostos no FFmpeg |
 | Reel ou story animado do zero | HyperFrames ou Remotion |
-| Motion explicativo, estilo de uma referência | `./motion.md` |
+| Motion explicativo, estilo de uma referência | skill `motion` |
 
 - Ferramenta só conta como usada com prova: o comando real e a saída. "Indisponível" só vale com o erro real na mão, depois de tentar.
 - Efeito, motion e título animado saem de ferramenta de animação, não de filtro improvisado.

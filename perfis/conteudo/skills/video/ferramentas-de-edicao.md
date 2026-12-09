@@ -1,4 +1,4 @@
-# Ferramentas de edição: o que cada uma faz e quando instalar
+# Ferramentas de edição e de motion: o que cada uma faz e quando instalar
 
 Nada aqui vem instalado com o agente. Instale só o que o pedido exige, na primeira vez que precisar, e avise o dono antes (tempo, espaço em disco e, se houver, custo). Confira a licença de cada ferramenta antes de uso comercial: a licença do código não cobre música, voz nem personagem. Depois de instalar, anote em `conexoes/` como se usa e o que deu errado.
 

@@ -123,8 +123,8 @@ Pergunte **UM de cada vez**, esperando a resposta:
 3. "E como ele deve te chamar?"
 4. "Qual agente você vai montar? **Geral** (assistente pessoal, sem skills de
    ofício), **Programador** (sites, sistemas, frontend, backend, API, MCP e
-   skills) ou **Conteúdo e marketing** (conteúdo, vídeo, motion, arte e tráfego
-   pago)?" Quer os dois? São dois agentes: termine este e rode o setup de novo.
+   skills) ou **Conteúdo e marketing** (conteúdo, editor de vídeo, designer de motion, arte
+   e tráfego pago)?" Quer os dois? São dois agentes: termine este e rode o setup de novo.
 
 **Escolha da pasta.** Default: `~/Agente<Nome>` (Windows:
 `C:\Users\<nome>\Agente<Nome>`). Respeite outro lugar — mas diga com todas as letras:
