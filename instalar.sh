@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # instalar.sh - cria a pasta de um agente a partir dos templates deste plugin.
 #
-# O que ele faz:  pergunta nome, personalidade e pasta, valida, escreve os
-#                 arquivos de identidade e memoria, e (se voce disser que e
-#                 servidor) GERA o arquivo <nome>.service para voce conferir.
+# O que ele faz:  pergunta nome, personalidade, QUAL AGENTE montar (geral,
+#                 programador ou conteudo e marketing) e a pasta, valida,
+#                 escreve os arquivos de identidade e memoria, copia as skills
+#                 do perfil escolhido para <pasta>/.claude/skills e (se voce
+#                 disser que e servidor) GERA o arquivo <nome>.service.
 # O que ele NAO faz: nao escreve em /etc, nao roda systemctl, nao instala
 #                 pacote e nao toca em credencial. Essas partes ficam na sua
 #                 mao, de proposito: veja a Parte 2 do README.
@@ -14,6 +16,7 @@ set -euo pipefail
 
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TPL="$AQUI/templates"
+PERFIS="$AQUI/perfis"
 
 vermelho() { printf '\033[91m%s\033[0m\n' "$1"; }
 verde()    { printf '\033[92m%s\033[0m\n' "$1"; }
@@ -67,6 +70,22 @@ echo "Descreva a personalidade em uma ou duas frases (tom, jeito, o que ele curt
 read -r -p "> " PERSONALIDADE
 [ -n "${PERSONALIDADE:-}" ] || PERSONALIDADE="Direto, prestativo e objetivo. Fala pouco e resolve."
 
+echo
+echo "Qual agente voce vai montar?"
+echo "  1) Geral        - assistente pessoal, sem skills de oficio (voce ensina depois)"
+echo "  2) Programador  - sites, sistemas, frontend, backend, API, MCP e skills"
+echo "  3) Conteudo     - conteudo, video, motion, arte e trafego pago"
+read -r -p "Digite 1, 2 ou 3 [1]: " ESCOLHA_PERFIL
+case "${ESCOLHA_PERFIL:-1}" in
+  1) PERFIL="geral" ;;
+  2) PERFIL="programador" ;;
+  3) PERFIL="conteudo" ;;
+  *) abortar "opcao invalida: digite 1, 2 ou 3." ;;
+esac
+if [ "$PERFIL" != "geral" ]; then
+  [ -f "$PERFIS/$PERFIL/PERFIL.md" ] || abortar "nao achei o perfil $PERFIL em $PERFIS."
+fi
+
 titulo "3. Onde ele mora"
 PADRAO_PASTA="$HOME/agente-$NOME_TEC"
 read -r -p "Pasta do agente [${PADRAO_PASTA}]: " PASTA
@@ -93,10 +112,13 @@ mkdir -p "$PASTA/memoria" "$PASTA/diario"
 
 preencher() {  # preencher <template> <destino>
   TPL_IN="$1" DEST="$2" P_NOME="$NOME_EXIB" P_DONO="$DONO" \
-  P_PERS="$PERSONALIDADE" P_DATA="$DATA_HOJE" python3 - <<'PY'
+  P_PERS="$PERSONALIDADE" P_DATA="$DATA_HOJE" P_FUNCAO="$ARQ_FUNCAO" python3 - <<'PY'
 import os
 src, dst = os.environ["TPL_IN"], os.environ["DEST"]
 txt = open(src, encoding="utf-8").read()
+funcao = os.environ.get("P_FUNCAO", "")
+funcao = open(funcao, encoding="utf-8").read().strip("\n") if funcao else ""
+txt = txt.replace("{{FUNCAO}}\n", funcao + "\n" if funcao else "")
 for chave, valor in (("{{NOME}}", os.environ["P_NOME"]),
                      ("{{DONO}}", os.environ["P_DONO"]),
                      ("{{PERSONALIDADE}}", os.environ["P_PERS"]),
@@ -106,6 +128,8 @@ open(dst, "w", encoding="utf-8").write(txt)
 PY
 }
 
+ARQ_FUNCAO=""
+[ "$PERFIL" != "geral" ] && ARQ_FUNCAO="$PERFIS/$PERFIL/PERFIL.md"
 preencher "$TPL/CLAUDE.md.tmpl"          "$PASTA/CLAUDE.md"
 preencher "$TPL/working-memory.md.tmpl"  "$PASTA/working-memory.md"
 preencher "$TPL/TROUBLESHOOTING.md.tmpl" "$PASTA/TROUBLESHOOTING.md"
@@ -122,6 +146,31 @@ Mantenha isto como INDICE: o conteudo mora nas secoes, nunca aqui.
 EOF
 fi
 
+# ---------------------------------------------------------- skills do perfil
+# Skill que ja existe na pasta do agente NUNCA e sobrescrita: ela pode ter
+# correcoes do dono gravadas.
+SKILLS_COPIADAS=""
+if [ "$PERFIL" != "geral" ]; then
+  mkdir -p "$PASTA/.claude/skills"
+  copiar_skill() {  # copiar_skill <pasta de origem>
+    nome="$(basename "$1")"
+    if [ -e "$PASTA/.claude/skills/$nome" ]; then
+      amarelo "skill $nome ja existe na pasta do agente: mantive a sua."
+    else
+      cp -r "$1" "$PASTA/.claude/skills/$nome"
+      SKILLS_COPIADAS="$SKILLS_COPIADAS $nome"
+    fi
+  }
+  for d in "$PERFIS/$PERFIL/skills"/*/; do [ -d "$d" ] && copiar_skill "${d%/}"; done
+  if [ -f "$PERFIS/$PERFIL/anthropic.txt" ]; then
+    while IFS= read -r nome; do
+      [ -n "$nome" ] && [ -d "$PERFIS/anthropic/$nome" ] && copiar_skill "$PERFIS/anthropic/$nome"
+    done < "$PERFIS/$PERFIL/anthropic.txt"
+  fi
+  [ -f "$PASTA/.claude/skills/casos-gatilho.tsv" ] || cp "$PERFIS/casos-gatilho.tsv" "$PASTA/.claude/skills/casos-gatilho.tsv"
+  [ -f "$PASTA/.claude/skills/REGISTRO.md" ] || printf '# Registro das skills\n\nUma linha por mudanca: data, skill, o que mudou e por que.\n\n- %s - instalacao: perfil %s.\n' "$DATA_HOJE" "$PERFIL" > "$PASTA/.claude/skills/REGISTRO.md"
+fi
+
 cat > "$PASTA/.gitignore" <<'EOF'
 # credenciais e estado local do agente
 .env*
@@ -135,6 +184,10 @@ chmod 700 "$PASTA" 2>/dev/null || true
 verde "Pasta do agente criada em $PASTA"
 printf '  %s\n' "CLAUDE.md" "working-memory.md" "TROUBLESHOOTING.md" \
                 "memoria/MEMORY.md" "diario/ (vazia por enquanto)"
+if [ "$PERFIL" != "geral" ]; then
+  verde "Perfil: $PERFIL. Skills em .claude/skills/:"
+  for n in $SKILLS_COPIADAS; do printf '  %s\n' "$n"; done
+fi
 
 # ------------------------------------------------------------------- service
 if [ "${QUER_SERVICE,,}" = "s" ]; then

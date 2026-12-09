@@ -1,0 +1,3 @@
+# Uma expressão por linha (aceita expressão regular). O checar_peca.py reprova texto público que contenha alguma.
+# Exemplos comuns: avisos que enfraquecem a peça.
+meramente ilustrativ

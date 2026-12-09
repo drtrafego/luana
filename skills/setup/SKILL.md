@@ -121,6 +121,10 @@ Pergunte **UM de cada vez**, esperando a resposta:
 2. "Descreve pra mim como você quer que ele seja — o tom, o jeito, se é
    formal ou brincalhão, o que ele curte." (texto livre, sem formato)
 3. "E como ele deve te chamar?"
+4. "Qual agente você vai montar? **Geral** (assistente pessoal, sem skills de
+   ofício), **Programador** (sites, sistemas, frontend, backend, API, MCP e
+   skills) ou **Conteúdo e marketing** (conteúdo, vídeo, motion, arte e tráfego
+   pago)?" Quer os dois? São dois agentes: termine este e rode o setup de novo.
 
 **Escolha da pasta.** Default: `~/Agente<Nome>` (Windows:
 `C:\Users\<nome>\Agente<Nome>`). Respeite outro lugar — mas diga com todas as letras:
@@ -141,12 +145,28 @@ escreva a versão preenchida dentro da pasta do agente:
 
 | Template | Vira | Preencher |
 |---|---|---|
-| `CLAUDE.md.tmpl` | `<pasta>/CLAUDE.md` | `{{NOME}}`, `{{DONO}}`, `{{PERSONALIDADE}}` |
+| `CLAUDE.md.tmpl` | `<pasta>/CLAUDE.md` | `{{NOME}}`, `{{DONO}}`, `{{PERSONALIDADE}}`, `{{FUNCAO}}` |
 | `working-memory.md.tmpl` | `<pasta>/working-memory.md` | `{{NOME}}`, `{{DONO}}`, `{{DATA}}` |
 | `TROUBLESHOOTING.md.tmpl` | `<pasta>/TROUBLESHOOTING.md` | `{{NOME}}` |
 
 No `CLAUDE.md`, o `{{PERSONALIDADE}}` recebe o texto livre da pessoa — pode
 reescrever pra ficar bem redigido, mas **sem trair o que ela pediu**.
+
+**A linha `{{FUNCAO}}` e as skills do perfil.** Perfil **Geral**: apague a linha
+`{{FUNCAO}}` e não copie skill nenhuma. Perfil **Programador** ou **Conteúdo**
+(pasta `programador` ou `conteudo` em `${CLAUDE_PLUGIN_ROOT}/perfis/`):
+
+1. Troque a linha `{{FUNCAO}}` pelo conteúdo de `perfis/<perfil>/PERFIL.md`, já
+   com `{{DONO}}` preenchido.
+2. Copie cada pasta de `perfis/<perfil>/skills/` para `<pasta>/.claude/skills/`,
+   e também cada skill listada em `perfis/<perfil>/anthropic.txt`, tirada de
+   `perfis/anthropic/`. Copie a pasta inteira (com `scripts/` e `LICENSE.txt`),
+   por comando de cópia do sistema, não reescrevendo arquivo por arquivo.
+   **Skill que já existe na pasta do agente não é sobrescrita.**
+3. Copie `perfis/casos-gatilho.tsv` para `<pasta>/.claude/skills/` e crie
+   `<pasta>/.claude/skills/REGISTRO.md` com uma linha: a data e o perfil instalado.
+4. Diga à pessoa, em duas linhas, quais skills entraram e que o agente melhora
+   cada uma com `/agente:aprender` toda vez que ela corrigir algo.
 
 **O livro de memória (visível, na pasta do agente).** Crie também
 `<pasta>/memoria/MEMORY.md` — o **sumário** do livro, ainda vazio:

@@ -146,6 +146,33 @@ with tempfile.TemporaryDirectory() as home:
         f.write("\n".join(uso_bash("ls") for _ in range(14)) + "\n")
     confere("delegar: subagente nunca recebe o aviso", decisao(rodar(D, ev_sub, env)[1]), "silencio")
 
+# ---------------- gatilho_aprender (hook Stop) ----------------
+with tempfile.TemporaryDirectory() as home:
+    G = "gatilho_aprender.py"
+
+    def fala(texto, mid):
+        return json.dumps({"type": "user", "origin": {"kind": "channel"}, "message": {"role": "user", "content": [
+            {"type": "text", "text": f'<channel source="telegram" message_id="{mid}">\n{texto}</channel>'}]}})
+
+    def uso(nome, entrada):
+        return json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "id": "t1", "name": nome, "input": entrada}]}})
+
+    def bloqueia(linhas, nome_arq, ativo=False):
+        arq = os.path.join(home, nome_arq)
+        with open(arq, "w") as f:
+            f.write("{}\n" + "\n".join(linhas) + "\n")
+        saida = rodar(G, {"transcript_path": arq, "stop_hook_active": ativo})[1]
+        return "block" if saida and json.loads(saida).get("decision") == "block" else "silencio"
+
+    cobranca = fala("não era isso que eu pedi, faltou a legenda", 10)
+    confere("aprender: correção sem aprendizado bloqueia o fim", bloqueia([cobranca, uso("Bash", {"command": "ls"})], "a.jsonl"), "block")
+    confere("aprender: a mesma mensagem não bloqueia duas vezes", bloqueia([cobranca, uso("Bash", {"command": "ls"})], "a.jsonl"), "silencio")
+    confere("aprender: quem gravou em correcoes.md passa", bloqueia([fala("ficou ruim, refaz", 11), uso("Edit", {"file_path": ".claude/skills/conteudo/correcoes.md"})], "b.jsonl"), "silencio")
+    confere("aprender: quem abriu a skill aprender passa", bloqueia([fala("de novo esse erro", 12), uso("Skill", {"skill": "agente:aprender"})], "c.jsonl"), "silencio")
+    confere("aprender: mensagem sem cobrança passa", bloqueia([fala("bom dia, me manda a agenda de hoje", 13)], "d.jsonl"), "silencio")
+    confere("aprender: stop_hook_active nunca bloqueia", bloqueia([fala("está errado", 14)], "e.jsonl", ativo=True), "silencio")
+
 print()
 if falhas:
     print(f"{len(falhas)} falha(s): {falhas}")

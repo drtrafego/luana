@@ -331,8 +331,10 @@ Dois caminhos, mesmo resultado:
 bash ~/plugin-agente/instalar.sh
 ```
 
-Ele pergunta o nome de exibição, o nome técnico e a pasta, valida tudo, escreve
-os arquivos e, se você disser que é servidor, **gera o `<nome>.service` pronto**
+Ele pergunta o nome de exibição, o nome técnico, **qual agente você vai montar**
+(geral, programador ou conteúdo e marketing, ver a Parte 4.6) e a pasta, valida
+tudo, escreve os arquivos, copia as skills do perfil escolhido e, se você disser
+que é servidor, **gera o `<nome>.service` pronto**
 para conferir e copiar no Passo 9. O script **não escreve em `/etc`**: essa parte
 fica na sua mão, de propósito, porque ninguém deveria rodar de olhos fechados um
 script que mexe na configuração do sistema.
@@ -343,8 +345,8 @@ script que mexe na configuração do sistema.
 /agente:setup
 ```
 
-Ele conduz passo a passo, pergunta nome e personalidade, escreve os arquivos e
-emenda no pareamento do Telegram.
+Ele conduz passo a passo, pergunta nome, personalidade e qual agente montar,
+escreve os arquivos e emenda no pareamento do Telegram.
 
 **Deu certo se:** a pasta do agente tem esta cara:
 
@@ -355,7 +357,8 @@ emenda no pareamento do Telegram.
 ├── TROUBLESHOOTING.md     guia de socorro, em português, para leigo
 ├── memoria/
 │   └── MEMORY.md          o sumário do livro (só índice)
-└── diario/                um arquivo por dia, AAAA-MM-DD.md
+├── diario/                um arquivo por dia, AAAA-MM-DD.md
+└── .claude/skills/        só nos perfis programador e conteúdo: uma pasta por skill
 ```
 
 **Deu errado?** Wizard travado no meio deixa os arquivos já escritos: rode de
@@ -994,7 +997,8 @@ entrega nada, sem erro na tela.
 Memória arrumada resolve metade do problema. A outra metade é o agente **não
 afirmar o que não conferiu**, e a operação **não perder o que já foi corrigido**.
 São quatro hábitos, e nenhum deles precisa de ferramenta nova. O quinto (4.5,
-quem executa o quê e com qual modelo) é o único que traz scripts, e é opcional.
+quem executa o quê e com qual modelo) traz scripts e é opcional. O sexto (4.6,
+as skills) é o que faz o agente ficar bom num ofício e parar de repetir erro.
 
 ## 4.1 Conferir o resultado, nunca o comando
 
@@ -1163,6 +1167,7 @@ nunca trava o trabalho real.
 | `portao_bloqueio_mcp_list.py` | `Bash` | Nega `claude mcp list/get` e qualquer comando que abra outra sessão do `claude`: derrubam o Telegram (ver 11.3.1). |
 | `executor_barato.sh` | chamado por você | Roda uma tarefa mecânica num executor externo, em segundo plano, com fila (ocupado = saída 75), fotografia dos arquivos de memória (alterou = saída 79, sem restaurar nada sozinho) e conferência de entrega (`--espera`, saída 78). |
 | `uso_memoria.py` | manual | Lê o log de uso: o que a memória entrega e quais arquivos nunca aparecem, para enxugar sem cortar às cegas. |
+| `gatilho_aprender.py` | `Stop` | Quando a última mensagem do dono tem cara de correção ou cobrança e o agente vai encerrar sem ter gravado nada numa skill, segura o fim da tarefa uma vez e manda abrir `/agente:aprender` (ver 4.6). |
 | `testar_portoes.py` | manual | Alimenta cada portão com um caso que **tem que** ser barrado e um que **tem que** passar. |
 | `settings.exemplo.json` | copiar | Os hooks já registrados. |
 
@@ -1201,6 +1206,124 @@ duas vezes o certo é trocar o método, não acrescentar mais uma palavra. Hooks
 outro `claude` aberto por fora. E o `portao_memoria_nova.py` cobre os padrões
 comuns de escrita em `Bash` (`>`, `tee`, `cp`, `mv`, `touch`, `ln`); caminho
 montado por variável de shell ou escrita por `python -c` passa batido.
+
+## 4.6 Skills: um agente só, que aprende o ofício
+
+A ideia vem da palestra da Anthropic "Don't Build Agents, Build Skills Instead"
+(resumo em `skills/aprender/referencia-palestra.md`): em vez de um agente por
+área, **um agente geral que abre uma skill para cada tipo de trabalho**. Ao
+modelo não falta inteligência, falta a experiência do seu negócio, e é isso que
+a skill guarda.
+
+**Skill é uma pasta**, dentro de `<pasta do agente>/.claude/skills/<nome>/`:
+
+```
+.claude/skills/conteudo/
+├── SKILL.md          o mapa: curto, diz quando usar e qual arquivo abrir em cada passo
+├── correcoes.md      o que você já corrigiu neste assunto, com a sua fala e a data
+├── pauta.md  roteiro.md  ...   o detalhe de cada passo, lido só quando precisa
+└── scripts/          o que se repete e o conferidor que barra entrega incompleta
+```
+
+O agente enxerga o tempo todo só o nome e a descrição de cada skill. O
+`SKILL.md` ele abre quando o pedido bate, e o arquivo do passo só quando chega
+nele. É isso que permite ter dezenas de skills sem deixar o agente lento.
+
+### Os perfis: qual agente você vai montar
+
+O instalador (e o `/agente:setup`) pergunta. Cada perfil acrescenta um bloco de
+função ao `CLAUDE.md` e copia as skills dele para `.claude/skills/`:
+
+| Perfil | Para quem | Skills que entram |
+|---|---|---|
+| **Geral** | assistente pessoal | nenhuma de ofício: você ensina, e ele cria as skills com `/agente:aprender` |
+| **Programador** | sites, sistemas, automações, bots, integrações | `programar` (roteiro geral, conserto, conferência, deploy), `frontend`, `backend`, `api`, e da Anthropic: `frontend-design`, `webapp-testing`, `mcp-builder`, `web-artifacts-builder`, `skill-creator` |
+| **Conteúdo e marketing** | rede social, vídeo, anúncio | `conteudo` (pauta, roteiro, pacote para gravar, produção, entrega, publicação, variedade), `video` (edição, ferramentas e motion), `trafego`, e da Anthropic: `canvas-design`, `theme-factory`, `skill-creator` |
+
+Quer os dois? São dois agentes: rode o instalador duas vezes, com nomes, pastas,
+bots e usuários diferentes (Passo 12). Um agente que programa e um que cuida do
+conteúdo, cada um com as suas skills, é a montagem que este manual recomenda.
+
+Já tem um agente instalado e quer só as skills? Copie a mão, sem instalar de novo:
+
+```bash
+mkdir -p <pasta do agente>/.claude/skills
+cp -rn <este repositório>/perfis/conteudo/skills/* <pasta do agente>/.claude/skills/
+```
+
+O `-n` não sobrescreve skill que já existe (ela pode ter correções suas). As da
+Anthropic estão em `perfis/anthropic/`, e a lista de cada perfil em `anthropic.txt`.
+
+### De onde veio cada skill, e por quê
+
+Onde a Anthropic publica uma skill melhor ou equivalente, o repositório usa a
+dela, em cópia fiel (Apache 2.0, origem em `perfis/anthropic/ORIGEM.md`). Onde
+ela não tem nada, a skill é própria, escrita a partir de operação real.
+
+| Assunto | O que entra | Por quê |
+|---|---|---|
+| Visual de interface | `frontend-design` da Anthropic | É mais enxuta e mais exigente contra "cara de modelo pronto" do que os pacotes genéricos de design. A `frontend` própria fica só com o processo: material real, celular primeiro, conferir no navegador. |
+| Abrir a tela e testar | `webapp-testing` da Anthropic | Não havia equivalente. É o que permite ao agente ver o que construiu. |
+| Servidor MCP | `mcp-builder` da Anthropic | Não havia equivalente. |
+| Criar skill | `skill-creator` da Anthropic **e** `/agente:aprender` | Uma não substitui a outra. A `skill-creator` é melhor para escrever uma skill grande do zero. A `aprender` é melhor no dia a dia: pega a sua correção, grava na skill certa, testa a regra e registra. Os scripts de avaliação da `skill-creator` abrem outra sessão do `claude`, o que derruba o Telegram (11.3.1): para medir, use os da `aprender`. |
+| Backend e API | próprias | A Anthropic só publica a `claude-api`, que já vem no Claude Code e cobre apenas a API do Claude. |
+| Conteúdo, vídeo, tráfego | próprias | A Anthropic não publica nada de marketing. São as skills com mais correção real acumulada. |
+| Arte estática | `canvas-design` e `theme-factory` da Anthropic | Licença clara e sem dependência de serviço pago. |
+| Word, PDF, PowerPoint, Excel | não vêm aqui | Instale do marketplace oficial quando precisar: `/plugin marketplace add anthropics/skills` e `/plugin install document-skills@anthropic-agent-skills`. |
+
+### Ferramentas de edição e motion (perfil de conteúdo)
+
+A skill `video` traz o arquivo `ferramentas-de-edicao.md`, que o agente consulta
+para escolher e instalar o que o pedido exige. Nada disso vem instalado, e ele
+avisa antes de instalar:
+
+- **FFmpeg e ffprobe**: medir, cortar, juntar, mixar, conferir. A base de tudo.
+- **Whisper ou faster-whisper**: transcrição com tempo por palavra, para legenda
+  e corte de silêncio.
+- **Remotion**: vídeo escrito em React, para título animado, placa e motion por
+  cima de gravação. Tem licença própria para empresas: confira antes.
+- **HyperFrames**: reel ou story animado do zero, a partir de HTML e CSS.
+- **three.js com React Three Fiber e Rapier**: cena 3D e física.
+- **librosa**: achar a batida da música para cortar no ritmo.
+- **Pillow**: quadros transparentes desenhados por código.
+
+O arquivo `motion.md` da mesma skill traz o método: uma técnica por peça,
+movimento que explica, hierarquia do texto animado, corte na batida e amostra de
+3 segundos antes do render inteiro. Programa de edição com janela (After
+Effects, Premiere, CapCut) não roda em servidor sem tela.
+
+### Como a skill melhora: `/agente:aprender`
+
+É a skill do próprio plugin, disponível em todos os perfis. O agente a abre
+quando você corrige ou cobra, quando um revisor reprova, quando ele escreve o
+mesmo código pela segunda vez e ao fechar tarefa que teve tropeço. Ela manda:
+
+1. escrever o que saiu errado, com a sua fala literal;
+2. gravar no lugar certo (`correcoes.md`, o arquivo do passo, um script, a
+   memória ou uma skill nova);
+3. **refazer a entrega reprovada com a regra nova e ver se passa**, antes de
+   gravar. Regra não testada é palpite;
+4. rodar o avaliador;
+5. registrar em `.claude/skills/REGISTRO.md` e gravar a versão com `git` dentro
+   de `.claude/skills` (só na máquina, nada é enviado).
+
+Os dois avaliadores, que você também pode rodar a mão, da pasta do agente:
+
+```bash
+python3 <este repositório>/skills/aprender/scripts/avaliar_skills.py
+python3 <este repositório>/skills/aprender/scripts/avaliar_gatilho.py --prompt
+```
+
+O primeiro confere a estrutura de cada skill, os arquivos que ela cita, os
+scripts e **quantas vezes cada uma foi aberta** nos últimos dias (skill que
+ninguém abre é candidata a sair). O segundo mede o gatilho: você guarda em
+`.claude/skills/casos-gatilho.tsv` pedidos reais seus com a skill que devia
+abrir, e ele diz em quantos a descrição acerta.
+
+**E para o agente não esquecer de aprender**, o `gatilho_aprender.py` (em
+`orquestracao/`, instalado como na 4.5) segura o fim da tarefa uma vez quando a
+sua última mensagem tem cara de correção e nada foi gravado. É opcional, e é
+portão pelo mesmo motivo dos outros: instrução escrita se lê por cima.
 
 ---
 
@@ -1493,6 +1616,15 @@ agente que trabalha. Cada item tem um teste, e o teste é a resposta.
 - [ ] Criar um arquivo novo em `memoria/` sem o marcador é negado.
 - [ ] `python3 orquestracao/uso_memoria.py --pasta .` mostra o que a memória
       entrega e o que nunca apareceu.
+
+**Ele aprende o ofício (perfis programador e conteúdo, Parte 4.6).**
+
+- [ ] `ls .claude/skills/` mostra as skills do perfil.
+- [ ] Num pedido do assunto, ele abre a skill e o `correcoes.md` antes de produzir.
+- [ ] Você corrige uma entrega e, no fim da tarefa, a sua fala está no
+      `correcoes.md` da skill e há uma linha nova em `.claude/skills/REGISTRO.md`.
+- [ ] `avaliar_skills.py` termina sem ERRO, e o uso de cada skill aparece.
+- [ ] O mesmo erro não volta na semana seguinte.
 
 **Se todos os itens passam, você tem um agente que trabalha.** Se algum falha, o
 item aponta a parte do manual que resolve. E o que faz o agente durar não é a
