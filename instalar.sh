@@ -263,5 +263,11 @@ cat <<EOF
    Como o usuario do agente, sem sudo:
      bash "$AQUI/instalar_habblaud.sh"
 
+SEM ASSINATURA DO CLAUDE (chave de API ou gateway) ou agente no CODEX?
+   O canal oficial do Telegram nao liga. Use a ponte (Parte 2B do README) no
+   lugar do passo 1 acima, como o usuario do agente, sem sudo:
+     bash "$AQUI/instalar_ponte.sh" --motor claude --pasta "$PASTA" --nome $NOME_TEC
+     (para o Codex: --motor codex)
+
 O manual completo esta no README.md deste repositorio.
 EOF

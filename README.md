@@ -26,6 +26,7 @@ da seção 0.2, explica como chegar lá.
 - [Parte 0, antes de começar](#parte-0-antes-de-começar)
 - [Parte 1, o núcleo (todo mundo faz)](#parte-1-o-núcleo-todo-mundo-faz)
 - [Parte 2, colocar no ar 24 horas](#parte-2-colocar-no-ar-24-horas-o-caminho-padrão)
+- [Parte 2B, sem assinatura (chave de API) ou com Codex: a ponte](#parte-2b-sem-assinatura-do-claude-chave-de-api-ou-com-codex-a-ponte-de-telegram)
 - [Parte 3, a memória (é o que faz durar)](#parte-3-a-memória-é-o-que-faz-durar)
 - [Parte 4, a disciplina que faz o agente confiável](#parte-4-a-disciplina-que-faz-o-agente-confiável)
 - [Parte 5, os opcionais](#parte-5-os-opcionais)
@@ -97,7 +98,7 @@ núcleo é o mesmo nos dois, então nada do que você fizer na Parte 1 se perde.
 | O que | Como conferir | Se faltar |
 |---|---|---|
 | Claude Code instalado e logado | `claude --version` | https://claude.com/claude-code |
-| Assinatura Pro ou Max | esta sessão responde | sem login o agente não roda |
+| Assinatura Pro ou Max | esta sessão responde | com **chave de API** ou **Codex**, o Telegram entra pela ponte: [Parte 2B](#parte-2b-sem-assinatura-do-claude-chave-de-api-ou-com-codex-a-ponte-de-telegram) |
 | Telegram no celular | você abre o app | é o canal de conversa |
 | `git` | `git --version` | para clonar |
 
@@ -1062,6 +1063,116 @@ processos com o mesmo token.
 
 ---
 
+# Parte 2B, sem assinatura do Claude (chave de API) ou com Codex: a ponte de Telegram
+
+**Leia isto se:** a conta do Claude Code é de **chave de API** ou de gateway (não
+de assinatura Pro ou Max), ou se o agente vai rodar no **Codex**. Com assinatura
+do Claude, pule: o caminho das Partes 1 e 2 é o certo para você.
+
+**O problema.** O canal oficial do Telegram (`--channels`) só liga com login de
+assinatura. Com chave de API o Claude Code recusa receber mensagem por ele, e no
+Codex esse canal não existe. Também não dá para aproveitar só o envio do plugin
+oficial: ele lê o bot ao mesmo tempo, e um bot aceita **um leitor só**.
+
+**A saída.** A pasta `ponte/` traz um carteiro próprio, só com a biblioteca
+padrão do Python (3.9 ou mais novo, sem instalar nada):
+
+| Arquivo | Papel |
+|---|---|
+| `ponte_telegram.py` | **O carteiro.** Escuta o bot, confere a lista de acesso, guarda a mensagem numa fila em disco e entrega ao agente no mesmo formato do plugin oficial (`<channel source="telegram" ...>`). Uma mensagem por vez; mostra "digitando" enquanto o agente trabalha. |
+| `mcp_telegram.py` | **As mãos do agente.** Servidor MCP com as mesmas ferramentas do oficial: `reply`, `react`, `edit_message`, `download_attachment`. |
+| `motores.py` | **Quem pensa.** Mantém vivo o Claude Code em conversa contínua (`claude -p` com entrada e saída em `stream-json`, recurso oficial) ou o Codex em modo servidor (`codex app-server`, que o próprio Codex marca como experimental). |
+| `testar_ponte.py` | Autoteste: Telegram e motores de mentira, nada sai da máquina. |
+
+Para o agente não muda nada: ele recebe a mensagem e responde com `reply`, como
+este manual ensina. Os arquivos ficam nos **mesmos lugares** do plugin oficial
+(`~/.claude/channels/telegram/.env`, `access.json`, `inbox/`), então a tranca de
+acesso e as tarefas agendadas continuam valendo.
+
+## Como ligar
+
+Faça os Passos 1, 2, 4 e 5 normalmente (nome, clonar, criar o bot, criar o
+agente). No lugar dos Passos 3, 6, 9 e 10, que são do canal oficial:
+
+1. **Grave o token do bot**, você mesmo:
+   ```bash
+   mkdir -p ~/.claude/channels/telegram && chmod 700 ~/.claude/channels/telegram
+   nano ~/.claude/channels/telegram/.env      # uma linha: TELEGRAM_BOT_TOKEN=<token do BotFather>
+   chmod 600 ~/.claude/channels/telegram/.env
+   ```
+2. **Instale a ponte**, como o usuário do agente, sem `sudo`:
+   ```bash
+   bash ~/plugin-agente/instalar_ponte.sh --motor claude --pasta <pasta do agente> --nome <nome>
+   # ou, para o Codex:
+   bash ~/plugin-agente/instalar_ponte.sh --motor codex  --pasta <pasta do agente> --nome <nome>
+   ```
+   Ele roda o autoteste, grava a configuração em `~/.config/ponte-<nome>/` e cria
+   o serviço `ponte-<nome>.service`, que religa sozinho. Não pede nem grava
+   chave. Só quer testar a máquina? `bash ~/plugin-agente/instalar_ponte.sh --ensaio`.
+3. **Chave de API**, se o motor não estiver logado por conta própria: você
+   digita em `~/.config/ponte-<nome>/segredos.env` (o arquivo já vem com os
+   nomes comentados) e roda `systemctl --user restart ponte-<nome>`. Serviço não
+   herda o que está no seu `~/.bashrc`: a chave precisa estar nesse arquivo ou
+   no login do próprio motor.
+4. **Pareie e tranque.** Mande qualquer mensagem ao bot; ele responde com um
+   comando. Rode no servidor:
+   ```bash
+   python3 ~/plugin-agente/ponte/ponte_telegram.py aprovar <código>
+   ```
+   Isso libera você e já deixa o acesso em `allowlist`: ninguém mais pareia.
+5. **Prove.** Mande "oi". Depois as três provas do Passo 7.
+
+**Deu certo se:** `systemctl --user is-active ponte-<nome>` responde `active` e o
+agente responde no Telegram.
+
+**Deu errado?** `journalctl --user -u ponte-<nome> -n 30 --no-pager`. A linha
+`OUTRO LEITOR NO MESMO BOT` quer dizer que o plugin oficial ou outra ponte está
+lendo o mesmo bot: desligue o outro. `python3 ponte/ponte_telegram.py conferir`
+mostra o bot, o acesso e a fila sem ligar nada.
+
+## O que a ponte garante, e o que não faz
+
+- **Um leitor só.** Uma segunda cópia sai na hora, com aviso. A regra do Passo
+  12 continua: nada de `claude --channels` no mesmo bot.
+- **Nenhuma mensagem no vácuo.** Se o turno termina sem nenhum `reply`, a ponte
+  envia o texto final. Se o motor cai no meio, ela religa e tenta de novo uma
+  vez; se falhar de novo, avisa a pessoa.
+- **A conversa continua** depois de religar o serviço (ela guarda qual era a
+  sessão e retoma).
+- **Áudio:** sem ajuste, o agente recebe o anexo e baixa com
+  `download_attachment`. Com `--transcrever "<comando> {arquivo}"`, a ponte
+  transcreve antes e entrega o texto.
+- **Não atende grupos**, só conversa privada. **Não fura a fila:** mensagem que
+  chega no meio de um turno espera o turno acabar.
+- **Segurança:** só responde a quem está em `allowFrom`; não deixa enviar como
+  anexo os arquivos do canal (token, acesso, fila); e neutraliza quem tenta
+  forjar outra mensagem dentro do texto.
+
+## Diferenças que você precisa saber
+
+| | Assinatura (canal oficial) | Chave de API (ponte) | Codex (ponte) |
+|---|---|---|---|
+| Quem escuta o bot | plugin oficial | `ponte_telegram.py` | `ponte_telegram.py` |
+| Como o agente responde | `reply` | `reply` | `reply` |
+| Instruções do agente | `CLAUDE.md` | `CLAUDE.md` | `AGENTS.md` (o instalador cria apontando para o `CLAUDE.md`) |
+| Skills em `.claude/skills/` | carregam sozinhas | carregam sozinhas | o agente **lê o `SKILL.md`** quando o `CLAUDE.md` manda; não carregam sozinhas |
+| Portões e gatilho de aprender (hooks) | funcionam | funcionam | **não existem no Codex** |
+| Custo | mensalidade | **por uso** | plano ou por uso do Codex |
+
+**Sobre o custo com chave de API:** agente ligado o dia inteiro, com conversa
+longa, pode custar bem mais que a mensalidade. Antes de ligar, defina um teto de
+gasto no painel da API e escolha o modelo pensando nisso (`--modelo`).
+
+**Sobre o Codex:** a ponte entrega o `CLAUDE.md` como `AGENTS.md` e as skills
+ficam na pasta, mas os portões da Parte 4.5 são do Claude Code e não agem lá. O
+que era trava vira regra escrita: vale revisar o `AGENTS.md` com isso em mente.
+
+**Fora do Linux** (Windows, Mac): a ponte roda na mão, numa janela que fica
+aberta: `PONTE_MOTOR=claude PONTE_PASTA="<pasta>" python3 ponte/ponte_telegram.py`.
+A trava de "um leitor só" não existe no Windows: cuide para abrir uma janela só.
+
+---
+
 # Parte 3, a memória (é o que faz durar)
 
 Esta é a parte que quase nenhum manual escreve, e é a que separa um agente que
@@ -1786,6 +1897,9 @@ agente que trabalha. Cada item tem um teste, e o teste é a resposta.
 - [ ] `pgrep -af "claude .*--channels" | wc -l` responde `1`.
 - [ ] `systemctl is-active obsidian-<nome>.service` responde `active`, e
       `obsidian search query="..."`, rodado pelo usuário do agente, acha uma nota.
+- [ ] Sem assinatura do Claude (chave de API ou Codex): `python3 ponte/testar_ponte.py`
+      termina com "Todos os casos passaram." e `systemctl --user is-active ponte-<nome>`
+      responde `active`.
 - [ ] `systemctl --user is-active habblaud`, rodado pelo usuário do agente, responde
       `active`, e a porta 4747 **não** responde de fora do servidor.
 

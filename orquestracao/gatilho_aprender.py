@@ -39,7 +39,13 @@ def analisar(caminho):
         if d.get('isSidechain') or d.get('type') not in ('user', 'assistant'):
             continue
         regs.append(d)
-    ini = max((i for i, d in enumerate(regs) if (d.get('origin') or {}).get('kind') == 'channel'), default=None)
+    # Mensagem do dono: a do canal oficial traz origin.kind == 'channel'; a da ponte
+    # (ponte/ponte_telegram.py) chega como mensagem comum, com a mesma marca <channel>.
+    def do_dono(d):
+        if (d.get('origin') or {}).get('kind') == 'channel':
+            return True
+        return d.get('type') == 'user' and texto_de(d['message'].get('content')).lstrip().startswith('<channel source="telegram"')
+    ini = max((i for i, d in enumerate(regs) if do_dono(d)), default=None)
     if ini is None:
         return None, '', True
     cab = texto_de(regs[ini]['message'].get('content'))

@@ -473,6 +473,19 @@ README e diga com todas as letras para **nunca** liberar essa porta na internet.
 Não instale o "mod" por conta própria: explique o que ele faz e deixe a decisão
 com ela. No Windows e no Mac, pule este passo e aponte o README do Habblaud.
 
+## Se a conta é de chave de API, ou o agente roda no Codex
+
+O canal oficial do Telegram (`--channels`) só liga com login de assinatura. Se a
+pessoa disser que usa **chave de API**, **gateway** ou **Codex**, ou se o Claude
+Code recusar o canal, não insista nem improvise: o caminho é a ponte da Parte 2B
+do README. Peça para ela rodar, como o usuário do agente e sem `sudo`:
+
+    bash "${CLAUDE_PLUGIN_ROOT}/instalar_ponte.sh" --motor claude --pasta "<pasta do agente>" --nome <nome>
+
+(`--motor codex` para o Codex.) O token do bot e a chave de API são sempre ela
+quem digita, nos arquivos que o script indica; você nunca pede nem mostra. Avise
+do custo por uso da chave de API e, no Codex, que os portões (hooks) não agem.
+
 ## Passo 6 — Rotina de teste (tarefa agendada)  → marca [6]
 
 Peça pra pessoa mandar **pelo Telegram**:

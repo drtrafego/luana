@@ -171,6 +171,9 @@ with tempfile.TemporaryDirectory() as home:
     confere("aprender: quem gravou em correcoes.md passa", bloqueia([fala("ficou ruim, refaz", 11), uso("Edit", {"file_path": ".claude/skills/conteudo/correcoes.md"})], "b.jsonl"), "silencio")
     confere("aprender: quem abriu a skill aprender passa", bloqueia([fala("de novo esse erro", 12), uso("Skill", {"skill": "agente:aprender"})], "c.jsonl"), "silencio")
     confere("aprender: mensagem sem cobrança passa", bloqueia([fala("bom dia, me manda a agenda de hoje", 13)], "d.jsonl"), "silencio")
+    pela_ponte = json.dumps({"type": "user", "message": {"role": "user", "content": [
+        {"type": "text", "text": '<channel source="telegram" chat_id="1" message_id="15">\nnão era isso, refaz\n</channel>'}]}})
+    confere("aprender: correção que chegou pela ponte também bloqueia", bloqueia([pela_ponte, uso("Bash", {"command": "ls"})], "f.jsonl"), "block")
     confere("aprender: stop_hook_active nunca bloqueia", bloqueia([fala("está errado", 14)], "e.jsonl", ativo=True), "silencio")
 
 print()
