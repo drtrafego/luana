@@ -84,6 +84,7 @@ MEU AGENTE (MODO NATIVO) — progresso
 [ ] 3. Bot no BotFather (nome, @username terminando em bot, token)
 [ ] 4. Primeira partida + pareamento (e a tranca)
 [ ] 5. Teste de fogo + memória
+[ ] 5c. Obsidian: a memória com busca (instalar agora)
 [ ] 5a. Áudio: ele escuta suas mensagens de voz? (opcional)
 [ ] 5b. Conectar o Google: Drive, Gmail e Agenda (opcional)
 [ ] 6. Rotina de teste (tarefa agendada)
@@ -435,6 +436,27 @@ comando de sempre**, que é o que faz a sessão dele enxergar as ferramentas nov
 do Google apareceu no `/mcp`? Diga a verdade: a conta ou o plano dela pode não
 ter os connectors habilitados — **não é defeito do plugin**; registre como
 pendente e siga o wizard.
+
+## Passo 5c — Obsidian: a memória com busca  → marca [5c]
+
+Faz parte da instalação: o agente já nasce com a pasta `memoria/` aberta no
+Obsidian, que dá busca no cofre inteiro e ligações entre notas.
+
+- **Servidor Linux:** mostre a linha e peça para a pessoa rodar no terminal do
+  servidor (precisa de `sudo`, por isso é ela quem roda, não você):
+
+      sudo bash "${CLAUDE_PLUGIN_ROOT}/instalar_obsidian.sh" --usuario <usuário do agente> --pasta <pasta do agente>
+
+  Depois confira você, como o usuário do agente: `obsidian version` responde a
+  versão e `obsidian search query="<palavra de uma nota>"` acha a nota. Não
+  respondeu? Leia `systemctl status obsidian-<nome>.service` antes de dizer
+  qualquer coisa. O manual é o Passo 10.1 do README.
+- **Windows ou Mac (Modo Pessoal):** peça para ela baixar em
+  `https://obsidian.md/download`, instalar, escolher "Abrir pasta como cofre",
+  apontar para `<pasta do agente>/memoria` e ligar, em Configurações, Geral, a
+  interface de linha de comando.
+- Máquina com menos de 4 GB de memória: avise que o Obsidian ocupa perto de
+  1 GB e pergunte se ela quer instalar assim mesmo.
 
 ## Passo 6 — Rotina de teste (tarefa agendada)  → marca [6]
 

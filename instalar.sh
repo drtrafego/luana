@@ -256,6 +256,9 @@ cat <<EOF
      cd "$PASTA" && claude --channels plugin:telegram@claude-plugins-official
 4. Tranque o acesso: dmPolicy "allowlist" no access.json
 5. Faca as tres provas do Passo 7
+6. Instale o Obsidian, a memoria com busca (Passo 10.1 do README). Troque o
+   usuario se o agente for rodar com outro:
+     sudo bash "$AQUI/instalar_obsidian.sh" --usuario $(id -un) --pasta "$PASTA" --nome $NOME_TEC
 
 O manual completo esta no README.md deste repositorio.
 EOF

@@ -726,6 +726,141 @@ precisa ter sido **modificado agora**, depois da sua última mensagem.
 **Deu errado?** Serviço reiniciando em laço, vá para a Parte 6, que lista os
 quatro suspeitos na ordem.
 
+## Passo 10.1, instalar o Obsidian (a memória com busca, desde o primeiro dia)
+
+**Onde:** terminal do servidor.
+
+**O que faz:** instala o Obsidian na máquina do agente, apontando para a pasta
+`memoria/` dele. O livro de memória (Parte 3) já é feito de arquivos de texto
+comuns; o Obsidian lê exatamente esse tipo de pasta e acrescenta **busca no
+cofre inteiro** e **ligações entre notas** (`[[nome-da-nota]]`). O agente passa
+a achar o que já sabe em um comando, em vez de abrir arquivo por arquivo.
+
+**Faz parte da instalação, não é opcional:** agente que começa com o Obsidian
+escreve as notas no formato certo desde a primeira, e não precisa arrumar a
+memória depois. Não precisa de conta, de sincronização nem de nada na nuvem: a
+memória continua sendo só os arquivos da pasta.
+
+```bash
+sudo bash ~/plugin-agente/instalar_obsidian.sh --usuario <usuário do agente> --pasta <pasta do agente>
+```
+
+O `instalar.sh` do Passo 5 já imprime essa linha preenchida no final. O script
+baixa o Obsidian da página oficial, instala a tela virtual (o Obsidian é um
+programa de janela, e no servidor roda numa tela que não existe), grava o cofre,
+cria o serviço `obsidian-<nome>.service` com limite de memória e de processador
+para nunca disputar a máquina com o agente, e cria o comando `obsidian`.
+
+**Quer ver funcionando antes de instalar?** O ensaio baixa, sobe numa pasta
+temporária, prova a busca e apaga tudo, sem tocar no sistema:
+
+```bash
+bash ~/plugin-agente/instalar_obsidian.sh --ensaio
+```
+
+**Deu certo se**, como o usuário do agente:
+
+```bash
+obsidian version                    # responde o número da versão
+obsidian search query="uma palavra que está na memória"   # lista as notas
+```
+
+**Deu errado?** `obsidian version` sem resposta: o serviço não subiu
+(`systemctl status obsidian-<nome>.service`). Busca vazia com nota existente: o
+cofre em `~/.config/obsidian/obsidian.json` não aponta para a pasta `memoria/`
+certa; rode o script de novo com a pasta correta.
+
+**Memória da máquina:** o Obsidian ocupa perto de 1 GB. O recomendado para o
+agente com Obsidian é servidor de 4 GB ou mais; com menos, o script avisa e
+instala assim mesmo.
+
+**No Modo Pessoal (seu computador):** baixe o Obsidian em
+`https://obsidian.md/download`, instale, escolha "Abrir pasta como cofre",
+aponte para a pasta `memoria/` do agente e, em Configurações, Geral, ligue a
+interface de linha de comando.
+
+<details>
+<summary>O que o script faz, passo a passo (para quem prefere fazer à mão)</summary>
+
+Testado com o Obsidian 1.15 num Linux com systemd. Troque `<nome>` pelo nome
+técnico do agente e `<pasta do agente>` pelo caminho dele.
+
+**1. Baixe e extraia o programa** (como root; o arquivo é o AppImage para Linux
+da página oficial de download):
+
+```bash
+mkdir -p /opt/obsidian && cd /opt/obsidian
+# baixe aqui o Obsidian-<versão>.AppImage da página oficial
+chmod +x Obsidian-*.AppImage
+./Obsidian-*.AppImage --appimage-extract
+mv squashfs-root app && rm Obsidian-*.AppImage
+```
+
+**2. Instale a tela virtual.** A referência usa `xwfb-run` com `weston`
+(pacotes `xwayland-run` e `weston`). Onde esses pacotes não existem, o
+`xvfb-run` (pacote `xvfb`) faz o mesmo papel; esse segundo caminho não foi
+testado aqui.
+
+**3. Diga qual pasta é o cofre e ligue a linha de comando.** Como o usuário do
+agente, crie `~/.config/obsidian/obsidian.json`:
+
+```json
+{"vaults":{"memoria":{"path":"<pasta do agente>/memoria","open":true}},"cli":true}
+```
+
+**4. Crie o serviço**, em `/etc/systemd/system/obsidian-<nome>.service`:
+
+```ini
+[Unit]
+Description=Obsidian (memoria do agente <nome>) em tela virtual
+After=network.target
+
+[Service]
+User=<usuário do agente>
+Environment=HOME=/home/<usuário do agente>
+Environment=XDG_RUNTIME_DIR=/run/user/<id do usuário>
+ExecStart=/usr/bin/xwfb-run -c weston -- /opt/obsidian/app/obsidian --no-sandbox --disable-gpu
+Restart=on-failure
+RestartSec=20
+MemoryMax=1200M
+CPUQuota=60%
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
+```
+
+O `id do usuário` sai de `id -u <usuário do agente>`. A pasta `/run/user/<id>`
+só existe com o usuário "permanente": `sudo loginctl enable-linger <usuário do
+agente>`. Os limites de memória e de processador estão aí para o Obsidian nunca
+disputar a máquina com o agente.
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now obsidian-<nome>.service
+```
+
+**5. Crie o comando `obsidian`**, em `/usr/local/bin/obsidian` (com `chmod +x`):
+
+```bash
+#!/bin/bash
+cd /tmp && exec env XDG_RUNTIME_DIR=/run/user/$(id -u) /opt/obsidian/app/obsidian-cli "$@"
+```
+
+**Deu certo se**, como o usuário do agente:
+
+```bash
+obsidian version                    # responde o número da versão
+obsidian search query="uma palavra que está na memória"   # lista as notas
+```
+
+**Deu errado?** `obsidian version` sem resposta: o serviço não subiu
+(`systemctl status obsidian-<nome>.service`) ou o `XDG_RUNTIME_DIR` do comando
+não é o mesmo do serviço. Busca vazia com nota existente: o cofre do
+`obsidian.json` não aponta para a pasta `memoria/` certa.
+
+</details>
+
 ## Passo 11, operar no dia a dia
 
 **Onde:** terminal do servidor (todos os comandos deste passo).
@@ -908,6 +1043,32 @@ pode abrir e ler quando quiser.
 dia. **É aqui que vai o episódio**, nunca na memória. É o registro que sobrevive
 quando o sistema apaga o histórico bruto da conversa. Diário não tem limite de
 tamanho e ninguém o enxuga: ele é histórico, cresce mesmo.
+
+## O Obsidian na memória: como o agente usa
+
+A pasta `memoria/` é um cofre do Obsidian desde a instalação (Passo 10.1), e o
+`CLAUDE.md` do agente já traz a regra: **a busca na memória começa pelo comando
+`obsidian`.** Os comandos do dia a dia:
+
+```bash
+obsidian search query="texto"            # em quais notas isso aparece
+obsidian read path="clientes.md"         # ler uma nota
+obsidian backlinks file="clientes"       # quais notas apontam para esta
+obsidian append path="clientes.md" content="linha nova"
+```
+
+E o formato das notas segue três regras pequenas, desde a primeira nota:
+
+- **Um assunto, uma nota**, com nome curto e sem espaço (`clientes.md`,
+  `conteudo-estilo.md`). O sumário `MEMORY.md` continua sendo a porta de entrada.
+- **Ligue as notas** com `[[nome-da-nota]]` sempre que uma citar o assunto da
+  outra. É o que transforma arquivos soltos em mapa.
+- **Regra superada sai da nota vigente** e vai para uma pasta `memoria/arquivo/`,
+  com a data. Nota vigente só tem o que vale hoje.
+
+**O que continua proibido:** segredo, senha e token nunca entram em nota. E dois
+agentes na mesma máquina podem dividir um cofre de conhecimento comum, mas cada
+um mantém o seu `working-memory.md` e o seu `diario/`.
 
 ## As três travas de escrita
 
@@ -1479,136 +1640,6 @@ Facebook, e a API aceita sem reclamar), e o pixel vive no **anúncio**, em
 `tracking_specs`. E um `{"id": "..."}` de sucesso não prova nada: **releia o
 anúncio pela API** antes de dizer que ficou pronto.
 
-## 5.5 Obsidian na máquina do agente: memória com busca e ligações
-
-O livro de memória (Parte 3) já é feito de arquivos de texto comuns. O Obsidian
-é um programa gratuito que lê exatamente esse tipo de pasta e acrescenta duas
-coisas que fazem diferença quando a memória cresce: **busca no cofre inteiro** e
-**ligações entre notas** (`[[nome-da-nota]]`), com a lista de quem aponta para
-quem. O agente passa a achar o que já sabe em um comando, em vez de abrir
-arquivo por arquivo, e você passa a enxergar a memória dele como um mapa.
-
-**Ele roda na mesma máquina do agente**, apontando para a pasta `memoria/` dele.
-Não precisa de conta, de sincronização nem de nada na nuvem: a memória continua
-sendo só os arquivos da pasta. Se um dia você desinstalar o Obsidian, nada se perde.
-
-**Quando vale a pena:** depois de algumas semanas de uso, quando `memoria/` passa
-de umas vinte notas, ou quando dois agentes dividem a mesma base de conhecimento.
-Antes disso, o sumário `MEMORY.md` dá conta. **Custo:** o Obsidian é um programa
-de janela, e num servidor ele roda numa tela virtual, ocupando perto de 1 GB de
-memória. Em servidor com menos de 4 GB, não instale.
-
-### No seu computador (Modo Pessoal)
-
-Baixe o Obsidian em `https://obsidian.md/download`, instale, escolha "Abrir pasta
-como cofre" e aponte para a pasta `memoria/` do agente. Em Configurações, Geral,
-ligue a **interface de linha de comando**. Pronto: pule para "Como o agente usa".
-
-### No servidor (o que a instalação de referência faz)
-
-Testado com o Obsidian 1.15 num Linux com systemd. Troque `<nome>` pelo nome
-técnico do agente e `<pasta do agente>` pelo caminho dele.
-
-**1. Baixe e extraia o programa** (como root; o arquivo é o AppImage para Linux
-da página oficial de download):
-
-```bash
-mkdir -p /opt/obsidian && cd /opt/obsidian
-# baixe aqui o Obsidian-<versão>.AppImage da página oficial
-chmod +x Obsidian-*.AppImage
-./Obsidian-*.AppImage --appimage-extract
-mv squashfs-root app && rm Obsidian-*.AppImage
-```
-
-**2. Instale a tela virtual.** A referência usa `xwfb-run` com `weston`
-(pacotes `xwayland-run` e `weston`). Onde esses pacotes não existem, o
-`xvfb-run` (pacote `xvfb`) faz o mesmo papel; esse segundo caminho não foi
-testado aqui.
-
-**3. Diga qual pasta é o cofre e ligue a linha de comando.** Como o usuário do
-agente, crie `~/.config/obsidian/obsidian.json`:
-
-```json
-{"vaults":{"memoria":{"path":"<pasta do agente>/memoria","open":true}},"cli":true}
-```
-
-**4. Crie o serviço**, em `/etc/systemd/system/obsidian-<nome>.service`:
-
-```ini
-[Unit]
-Description=Obsidian (memoria do agente <nome>) em tela virtual
-After=network.target
-
-[Service]
-User=<usuário do agente>
-Environment=HOME=/home/<usuário do agente>
-Environment=XDG_RUNTIME_DIR=/run/user/<id do usuário>
-ExecStart=/usr/bin/xwfb-run -c weston -- /opt/obsidian/app/obsidian --no-sandbox --disable-gpu
-Restart=on-failure
-RestartSec=20
-MemoryMax=1200M
-CPUQuota=60%
-Nice=10
-
-[Install]
-WantedBy=multi-user.target
-```
-
-O `id do usuário` sai de `id -u <usuário do agente>`. A pasta `/run/user/<id>`
-só existe com o usuário "permanente": `sudo loginctl enable-linger <usuário do
-agente>`. Os limites de memória e de processador estão aí para o Obsidian nunca
-disputar a máquina com o agente.
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now obsidian-<nome>.service
-```
-
-**5. Crie o comando `obsidian`**, em `/usr/local/bin/obsidian` (com `chmod +x`):
-
-```bash
-#!/bin/bash
-cd /tmp && exec env XDG_RUNTIME_DIR=/run/user/$(id -u) /opt/obsidian/app/obsidian-cli "$@"
-```
-
-**Deu certo se**, como o usuário do agente:
-
-```bash
-obsidian version                    # responde o número da versão
-obsidian search query="uma palavra que está na memória"   # lista as notas
-```
-
-**Deu errado?** `obsidian version` sem resposta: o serviço não subiu
-(`systemctl status obsidian-<nome>.service`) ou o `XDG_RUNTIME_DIR` do comando
-não é o mesmo do serviço. Busca vazia com nota existente: o cofre do
-`obsidian.json` não aponta para a pasta `memoria/` certa.
-
-### Como o agente usa
-
-O `CLAUDE.md` do agente já traz a regra: **se o comando `obsidian` existe, a
-busca na memória começa por ele.** Os comandos do dia a dia:
-
-```bash
-obsidian search query="texto"            # em quais notas isso aparece
-obsidian read path="clientes.md"         # ler uma nota
-obsidian backlinks file="clientes"       # quais notas apontam para esta
-obsidian append path="clientes.md" content="linha nova"
-```
-
-E o formato das notas muda em três pontos pequenos, que valem mesmo sem o
-Obsidian instalado:
-
-- **Um assunto, uma nota**, com nome curto e sem espaço (`clientes.md`,
-  `conteudo-estilo.md`). O sumário `MEMORY.md` continua sendo a porta de entrada.
-- **Ligue as notas** com `[[nome-da-nota]]` sempre que uma citar o assunto da
-  outra. É o que transforma arquivos soltos em mapa.
-- **Regra superada sai da nota vigente** e vai para uma pasta `memoria/arquivo/`,
-  com a data. Nota vigente só tem o que vale hoje.
-
-**O que continua proibido:** segredo, senha e token nunca entram em nota. E dois
-agentes na mesma máquina podem dividir um cofre de conhecimento comum, mas cada
-um mantém o seu `working-memory.md` e o seu `diario/`.
-
 ---
 
 # Parte 6, quando dá errado
@@ -1701,6 +1732,8 @@ agente que trabalha. Cada item tem um teste, e o teste é a resposta.
 - [ ] Depois de um `sudo reboot`, ele volta sozinho e responde no Telegram sem
       você fazer nada.
 - [ ] `pgrep -af "claude .*--channels" | wc -l` responde `1`.
+- [ ] `systemctl is-active obsidian-<nome>.service` responde `active`, e
+      `obsidian search query="..."`, rodado pelo usuário do agente, acha uma nota.
 
 **Ele lembra.**
 
