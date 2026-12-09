@@ -263,6 +263,10 @@ cat <<EOF
    Como o usuario do agente, sem sudo:
      bash "$AQUI/instalar_habblaud.sh"
 
+FERRAMENTAS: veja o que falta nesta maquina, com o endereco oficial e o
+   comando de instalacao de cada item (README, secao 0.4):
+     bash "$AQUI/conferir_ferramentas.sh"   (acrescente --perfil programador ou --perfil conteudo)
+
 SEM ASSINATURA DO CLAUDE (chave de API ou gateway) ou agente no CODEX?
    O canal oficial do Telegram nao liga. Use a ponte (Parte 2B do README) no
    lugar do passo 1 acima, como o usuario do agente, sem sudo:

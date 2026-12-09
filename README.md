@@ -135,6 +135,76 @@ Responda antes de rodar qualquer coisa:
    para a Parte 5, e nenhum é necessário para o agente funcionar. Se você não
    sabe, a resposta é não: dá para ligar depois, a qualquer momento.
 
+## 0.4 O que instalar: ferramentas e repositórios, com o endereço de cada um
+
+Esta é a lista completa do que o agente usa. **Não instale tudo:** instale o
+básico, e o resto conforme o perfil. Para ver o que já existe na máquina e o que
+falta, com o endereço e o comando de cada item:
+
+```bash
+bash ~/plugin-agente/conferir_ferramentas.sh                       # o básico
+bash ~/plugin-agente/conferir_ferramentas.sh --perfil programador
+bash ~/plugin-agente/conferir_ferramentas.sh --perfil conteudo
+bash ~/plugin-agente/conferir_ferramentas.sh --ponte codex         # conta de API ou Codex
+```
+
+Ele **só confere e aponta**, não instala nada. Nos comandos abaixo, `apt` vale
+para Ubuntu e Debian; em AlmaLinux, Rocky e Fedora troque por `dnf`.
+
+**Básico, todo agente**
+
+| Ferramenta | Para quê | Endereço oficial | Como instalar |
+|---|---|---|---|
+| Claude Code | o motor do agente | https://claude.com/claude-code | `npm install -g @anthropic-ai/claude-code` ou o instalador do site |
+| Plugin oficial do Telegram | o canal de conversa (assinatura) | https://github.com/anthropics/claude-plugins-official | Passo 3 |
+| bun | o plugin do Telegram roda nele | https://github.com/oven-sh/bun | `curl -fsSL https://bun.sh/install \| bash` |
+| git, curl, python3, util-linux | clonar, agendar, portões, terminal do serviço | os pacotes do sistema | `sudo apt install git curl python3 util-linux` |
+| Este repositório | o plugin `agente` | https://github.com/drtrafego/luana | Passo 2 |
+
+**Parte da instalação padrão**
+
+| Ferramenta | Para quê | Endereço oficial | Como instalar |
+|---|---|---|---|
+| Obsidian | a memória com busca | https://github.com/obsidianmd/obsidian-releases | `instalar_obsidian.sh` (Passo 10.1) |
+| Habblaud | o escritório que mostra os agentes | https://github.com/marmottajr/habblaud | `instalar_habblaud.sh` (Passo 10.2) |
+| Node.js 22.12+ | exigido pelo Habblaud e pelo Codex | https://nodejs.org ou https://github.com/nvm-sh/nvm | `nvm install 22` |
+| ffmpeg | ouvir áudio, mexer em vídeo | https://ffmpeg.org | `sudo apt install ffmpeg` |
+| Whisper | transcrever áudio na própria máquina | https://github.com/openai/whisper (mais leve: https://github.com/SYSTRAN/faster-whisper) | `pipx install openai-whisper` (seção 5.1) |
+
+**Conta de chave de API ou agente no Codex** (Parte 2B)
+
+| Ferramenta | Para quê | Endereço oficial | Como instalar |
+|---|---|---|---|
+| Ponte de Telegram | substitui o plugin oficial | pasta `ponte/` deste repositório | `instalar_ponte.sh` |
+| Codex | o motor, se for esse o caso | https://github.com/openai/codex | `npm install -g @openai/codex` |
+
+**Perfil programador**
+
+| Ferramenta | Para quê | Endereço oficial | Como instalar |
+|---|---|---|---|
+| Skills da Anthropic | tela, teste em navegador, MCP, criar skill | https://github.com/anthropics/skills | já vêm em `perfis/anthropic/` |
+| GitHub CLI (`gh`) | PR e leitura de repositório | https://github.com/cli/cli | `sudo apt install gh` |
+| Playwright | testar a tela num navegador | https://github.com/microsoft/playwright | `npx playwright install --with-deps chromium` |
+| pnpm, pytest | conforme o projeto | https://github.com/pnpm/pnpm, https://github.com/pytest-dev/pytest | `npm install -g pnpm`, `pipx install pytest` |
+
+**Perfil conteúdo** (editor de vídeo e designer de motion)
+
+| Ferramenta | Para quê | Endereço oficial | Como instalar |
+|---|---|---|---|
+| ffmpeg e ffprobe | base de todo vídeo | https://ffmpeg.org | `sudo apt install ffmpeg` |
+| Whisper | legenda e corte por fala | https://github.com/openai/whisper | `pipx install openai-whisper` |
+| Remotion | motion escrito em React | https://github.com/remotion-dev/remotion | `npx create-video@latest` (licença própria para empresa: confira) |
+| HyperFrames | vídeo a partir de HTML e CSS | https://github.com/heygen-com/hyperframes | siga o README do repositório |
+| three.js, React Three Fiber, Rapier | cena 3D e física | https://github.com/mrdoob/three.js, https://github.com/pmndrs/react-three-fiber, https://github.com/pmndrs/react-three-rapier | dentro do projeto Remotion, só se o pedido exigir |
+| Pillow, librosa | quadros por código, batida da música | https://github.com/python-pillow/Pillow, https://github.com/librosa/librosa | `pip install pillow librosa` num venv |
+| Playwright | gravar ou fotografar uma página | https://github.com/microsoft/playwright | `npx playwright install --with-deps chromium` |
+
+**Tráfego e Google** (opcionais): skills do Google em
+https://github.com/google/skills (seção 5.3) e o MCP da Meta (seção 5.4).
+
+Tudo aqui é de terceiros, cada um com a sua licença. Baixe sempre do endereço
+oficial acima, nunca de cópia.
+
 ---
 
 # Parte 1, o núcleo (todo mundo faz)

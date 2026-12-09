@@ -473,6 +473,14 @@ README e diga com todas as letras para **nunca** liberar essa porta na internet.
 Não instale o "mod" por conta própria: explique o que ele faz e deixe a decisão
 com ela. No Windows e no Mac, pule este passo e aponte o README do Habblaud.
 
+## Ferramentas: confira antes de dizer que terminou
+
+Rode `bash "${CLAUDE_PLUGIN_ROOT}/conferir_ferramentas.sh"` (com `--perfil
+programador` ou `--perfil conteudo`, conforme a resposta da pergunta 4). Ele
+mostra o que falta, com o endereço oficial e o comando de cada item, e não
+instala nada. Passe a lista do que falta para a pessoa; instale só o que ela
+autorizar, sempre do endereço oficial da seção 0.4 do README.
+
 ## Se a conta é de chave de API, ou o agente roda no Codex
 
 O canal oficial do Telegram (`--channels`) só liga com login de assinatura. Se a
