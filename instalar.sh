@@ -259,6 +259,9 @@ cat <<EOF
 6. Instale o Obsidian, a memoria com busca (Passo 10.1 do README). Troque o
    usuario se o agente for rodar com outro:
      sudo bash "$AQUI/instalar_obsidian.sh" --usuario $(id -un) --pasta "$PASTA" --nome $NOME_TEC
+7. Instale o Habblaud, o escritorio que mostra os agentes ao vivo (Passo 10.2).
+   Como o usuario do agente, sem sudo:
+     bash "$AQUI/instalar_habblaud.sh"
 
 O manual completo esta no README.md deste repositorio.
 EOF

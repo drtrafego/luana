@@ -85,6 +85,7 @@ MEU AGENTE (MODO NATIVO) — progresso
 [ ] 4. Primeira partida + pareamento (e a tranca)
 [ ] 5. Teste de fogo + memória
 [ ] 5c. Obsidian: a memória com busca (instalar agora)
+[ ] 5d. Habblaud: o escritório que mostra os agentes (só servidor Linux)
 [ ] 5a. Áudio: ele escuta suas mensagens de voz? (opcional)
 [ ] 5b. Conectar o Google: Drive, Gmail e Agenda (opcional)
 [ ] 6. Rotina de teste (tarefa agendada)
@@ -457,6 +458,20 @@ Obsidian, que dá busca no cofre inteiro e ligações entre notas.
   interface de linha de comando.
 - Máquina com menos de 4 GB de memória: avise que o Obsidian ocupa perto de
   1 GB e pergunte se ela quer instalar assim mesmo.
+
+## Passo 5d — Habblaud: o escritório dos agentes  → marca [5d]
+
+Só em servidor Linux. O Habblaud (projeto de terceiros, MIT) mostra os agentes
+num escritório em pixel art, lendo os arquivos que o Claude Code já grava. Peça
+para a pessoa rodar, **como o usuário do agente e sem `sudo`**:
+
+    bash "${CLAUDE_PLUGIN_ROOT}/instalar_habblaud.sh"
+
+Precisa de Node.js 22.12 ou mais novo (o script confere e avisa). A página fica
+só em `127.0.0.1:4747` e **não pede senha**: ensine o túnel do Passo 10.2 do
+README e diga com todas as letras para **nunca** liberar essa porta na internet.
+Não instale o "mod" por conta própria: explique o que ele faz e deixe a decisão
+com ela. No Windows e no Mac, pule este passo e aponte o README do Habblaud.
 
 ## Passo 6 — Rotina de teste (tarefa agendada)  → marca [6]
 

@@ -861,6 +861,58 @@ não é o mesmo do serviço. Busca vazia com nota existente: o cofre do
 
 </details>
 
+## Passo 10.2, instalar o Habblaud (o escritório que mostra os agentes)
+
+**Onde:** terminal do servidor, **como o usuário do agente, sem `sudo`**.
+
+**O que faz:** instala o [Habblaud](https://github.com/marmottajr/habblaud), um
+projeto de terceiros (licença MIT) que transforma os agentes do Claude Code num
+escritório em pixel art: cada pasta vira uma sala e cada agente um personagem
+que mostra, ao vivo, o que está fazendo, quem está esperando você e quanto do
+plano já foi usado. Ele só **lê** os arquivos que o Claude Code já grava; não
+muda nada no agente.
+
+```bash
+bash ~/plugin-agente/instalar_habblaud.sh
+```
+
+O script confere os requisitos (git, **Node.js 22.12 ou mais novo**, npm), baixa
+o Habblaud em `~/habblaud`, roda os comandos oficiais do projeto (`npm install`,
+`npm run build`, `npm run service:install`) e grava um ajuste do serviço que
+desliga o "Habblaud World" (o servidor externo do projeto) e a consulta de versão
+nova, para **nada sair da máquina**. Só quer saber se a máquina atende?
+`bash ~/plugin-agente/instalar_habblaud.sh --conferir`.
+
+**Como abrir.** O Habblaud fica só em `127.0.0.1:4747`, de propósito: a página
+mostra comandos, arquivos e títulos das sessões, e **não pede senha**. Do seu
+notebook, abra um túnel e use o navegador:
+
+```bash
+ssh -L 4747:127.0.0.1:4747 <usuário do agente>@<ip-do-servidor>
+# e abra http://localhost:4747
+```
+
+**Deu certo se:** a página abre e, com o agente ligado, um personagem aparece na
+sala da pasta dele.
+
+**Deu errado?** `npm run service:status` dentro de `~/habblaud`, e
+`journalctl --user -u habblaud -n 30`. Serviço que some quando você sai do
+servidor: falta `sudo loginctl enable-linger <usuário do agente>`.
+
+**Três cuidados, antes de ir além do básico:**
+
+1. **Nunca exponha a porta 4747 na internet** (nada de liberar no firewall nem de
+   `HABBLAUD_HOST=0.0.0.0` num servidor). Para ver pelo celular, o Habblaud tem
+   uma segunda porta com login e HTTPS (`npm run remote:setup`, no README dele);
+   num servidor remoto, publique essa porta só por VPN, como o Tailscale.
+2. **O "mod" é opcional e fica na sua mão.** Ele instala um plugin dentro do
+   Claude Code do agente para mostrar o uso de 5 horas e da semana. Se instalar,
+   use `npm run mod:install -- --sem-permissoes --sem-mensagens`: os outros dois
+   plugins deixam a página **digitar na sessão do agente**, e isso não combina
+   com um agente que recebe ordens só de você, pelo Telegram.
+3. **O terminal interativo e o "Novo agente" (`HABBLAUD_PTY`) ficam desligados.**
+   Eles abrem outras sessões do `claude`, e a regra do Passo 12 continua valendo.
+
 ## Passo 11, operar no dia a dia
 
 **Onde:** terminal do servidor (todos os comandos deste passo).
@@ -1734,6 +1786,8 @@ agente que trabalha. Cada item tem um teste, e o teste é a resposta.
 - [ ] `pgrep -af "claude .*--channels" | wc -l` responde `1`.
 - [ ] `systemctl is-active obsidian-<nome>.service` responde `active`, e
       `obsidian search query="..."`, rodado pelo usuário do agente, acha uma nota.
+- [ ] `systemctl --user is-active habblaud`, rodado pelo usuário do agente, responde
+      `active`, e a porta 4747 **não** responde de fora do servidor.
 
 **Ele lembra.**
 
